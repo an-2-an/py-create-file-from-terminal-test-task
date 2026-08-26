@@ -1,56 +1,58 @@
 from datetime import datetime
 from sys import argv
-from os import mkdir, chdir
+from os import (
+    makedirs,
+    getcwd
+)
 
-filename = ""
-directories = []
+from os.path import (
+    join,
+    exists
+)
 
-if "-f" in argv:
-    index = 0
 
-    for _ in range(len(argv) - 1):
-        index += 1
-        if argv[_: _ + 1] == ["-f"]:
+def write_to_file(path_to_file):
+    timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    data = []
+
+    while True:
+        line = input('Enter content line: ')
+        if line.lower() == 'stop':
             break
+        data.append(line)
 
-    filename = argv[index]
+    if exists(path_to_file):
+        mode = 'a'
+    else:
+        mode = 'w'
 
-    if "-d" in argv:
-        index2 = 0
+    with open(path_to_file, mode) as f:
+        if mode == 'a':
+            f.write('\n')
+        f.write(timestamp + '\n')
+        for num, line in enumerate(data, start=1):
+            f.write(f'{num} {line}\n')
 
-        for _ in range(len(argv) - 1):
-            index2 += 1
-            if argv[_: _ + 1] == ["-d"]:
-                break
 
-        directories = argv[index2:index - 1]
-else:
-    filename = "file.txt"
+def main():
+    working_dir = getcwd()
+    filename = None
+    f_index = None
 
-    if "-d" in argv:
-        index = 0
+    if '-f' in argv:
+        f_index = argv.index('-f')
+        filename = argv[f_index + 1]
 
-        for _ in range(len(argv) - 1):
-            index += 1
-            if argv[_: _ + 1] == ["-d"]:
-                break
+    if '-d' in argv:
+        d_index = argv.index('-d')
+        dirs = argv[d_index + 1: f_index if f_index is not None else len(argv)]
+        working_dir = join(working_dir, *dirs)
+        makedirs(working_dir, exist_ok=True)
 
-        directories = argv[index:len(argv)]
+    if filename is not None:
+        path_to_file = join(working_dir, filename)
+        write_to_file(path_to_file)
 
-file_data = [datetime.today().strftime('%y:%d:%m %H-%M-%S'), "\n"]
 
-while True:
-    line = input("Enter content line: ")
-    if line == "exit":
-        break
-    file_data.extend([line])
-
-for directory in directories:
-    try:
-        mkdir(directory)
-    except Exception:
-        pass
-    chdir(directory)
-
-with open(filename, "w") as f:
-    f.writelines(file_data)
+if __name__ == '__main__':
+    main()
